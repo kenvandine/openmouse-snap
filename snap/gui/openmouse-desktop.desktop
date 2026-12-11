@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=OpenMouse Desktop
+GenericName=Mouse and keyboard configurator
+Comment=Configure gaming mice and keyboards
+Exec=openmouse-desktop
+Icon=${SNAP}/meta/gui/openmouse-desktop.png
+Terminal=false
+Categories=Settings;HardwareSettings;Utility;
+Keywords=mouse;keyboard;dpi;polling;gaming;hid;
+StartupWMClass=openmouse-gpui

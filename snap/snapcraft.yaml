@@ -1,0 +1,115 @@
+name: openmouse-desktop
+title: OpenMouse Desktop
+base: core26
+# Keep in step with the source-tag below (it must equal gpui/Cargo.toml).
+version: '1.7.0'
+summary: Configure gaming mice and keyboards
+description: |
+  OpenMouse Desktop is a native, open-source app for configuring gaming mice
+  and keyboards: DPI stages, polling rate, lift-off distance, button
+  remapping, macros, onboard profiles, lighting and per-game profiles, for
+  100+ devices from many brands.
+
+  This snap is strictly confined. Reaching the device nodes needs the
+  hidraw-access interface to be connected once:
+
+    sudo snap connect openmouse-desktop:hidraw-access
+
+  and, on most distributions, a udev rule that makes your mouse's
+  /dev/hidraw* node accessible to your user. See the packaging README.
+license: AGPL-3.0-or-later
+website: https://github.com/OpenMouse-Project/Desktop
+source-code: https://github.com/OpenMouse-Project/Desktop
+issues: https://github.com/kenvandine/openmouse-snap/issues
+contact: https://github.com/kenvandine/openmouse-snap/issues
+grade: stable
+confinement: strict
+compression: lzo
+
+platforms:
+  amd64:
+
+plugs:
+  # /dev/hidraw* is not reachable through raw-usb, and the hidraw interface
+  # only accepts slots from gadget snaps, which classic desktops lack. So the
+  # snap asks for the device nodes and the sysfs/udev data libudev reads to
+  # find them. Not auto-connected: `snap connect openmouse-desktop:hidraw-access`.
+  # raw-usb is deliberately NOT used: it enables a device cgroup that would
+  # hide hidraw nodes.
+  hidraw-access:
+    interface: system-files
+    read:
+      - /sys/class/hidraw
+      - /sys/class/hidraw/**
+      - /sys/devices/**
+      - /run/udev/data/**
+    write:
+      - /dev/hidraw[0-9]*
+  # Game and app detection reads the launchers' library lists.
+  game-libraries:
+    interface: personal-files
+    read:
+      - $HOME/.steam
+      - $HOME/.local/share/Steam
+      - $HOME/.config/heroic
+      - $HOME/.config/legendary
+      - $HOME/.local/share/bottles
+
+apps:
+  openmouse-desktop:
+    command: bin/openmouse-gpui
+    extensions: [gpu]
+    common-id: app.openmouse.desktop
+    desktop: meta/gui/openmouse-desktop.desktop
+    plugs:
+      - hidraw-access
+      - game-libraries
+      - hardware-observe # udev/sysfs enumeration and hotplug
+      - system-observe # running processes, for per-game profiles
+      - network # update check, marketplace, game art
+      - desktop # portals, themes, fonts
+      - unity7 # tray icon (StatusNotifierItem) and notifications
+      - audio-playback # game notification chime
+      - opengl
+      - wayland
+      - x11
+
+parts:
+  openmouse-desktop:
+    plugin: rust
+    source: https://github.com/OpenMouse-Project/Desktop.git
+    source-type: git
+    source-tag: v1.7.0
+    source-subdir: gpui
+    build-packages:
+      - pkg-config
+      - libudev-dev
+      - libxcb1-dev
+      - libxcb-xkb-dev
+      - libxkbcommon-dev
+      - libxkbcommon-x11-dev
+      - nodejs
+      - npm
+    stage-packages:
+      - libudev1
+      - libxkbcommon0
+      - libxkbcommon-x11-0
+      - libxcb1
+      - libxcb-xkb1
+      - libwayland-client0
+      - curl # update check and marketplace fetches shell out to curl
+      - ca-certificates
+    override-build: |
+      # gpui/build.rs bundles the protocol drivers with esbuild from the
+      # repository root's node_modules.
+      (cd "$CRAFT_PART_BUILD" && npm ci)
+
+      # A strictly confined snap may only bind abstract sockets named
+      # "snap.<snap name>.*". Rename the single-instance socket to fit, so a
+      # second launch can still raise the running window.
+      sed -i 's|format!("openmouse-desktop-{:016x}.sock", fnv1a(dir))|format!("snap.openmouse-desktop.single-instance-{:016x}", fnv1a(dir))|' \
+        "$CRAFT_PART_BUILD/gpui/src/single_instance.rs"
+      grep -q 'snap.openmouse-desktop.single-instance' "$CRAFT_PART_BUILD/gpui/src/single_instance.rs" \
+        || { echo "single-instance socket patch no longer applies" >&2; exit 1; }
+
+      craftctl default
