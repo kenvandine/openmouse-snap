@@ -1,0 +1,40 @@
+name: Build snap
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build snap
+        id: build
+        uses: canonical/action-build@v1
+        with:
+          snapcraft-channel: latest/stable
+
+      - name: Show snap contents
+        run: |
+          snap_file="${{ steps.build.outputs.snap }}"
+          unsquashfs -l "$snap_file" | head -60
+          unsquashfs -cat "$snap_file" meta/snap.yaml
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openmouse-desktop-snap
+          path: ${{ steps.build.outputs.snap }}
+
+      - name: Upload build logs on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: snapcraft-logs
+          path: |
+            ~/.local/state/snapcraft/log/
+            ~/.cache/snapcraft/log/
+          if-no-files-found: ignore
