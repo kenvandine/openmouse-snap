@@ -88,6 +88,9 @@ parts:
       - libxcb-xkb-dev
       - libxkbcommon-dev
       - libxkbcommon-x11-dev
+      - libfontconfig-dev # yeslogic-fontconfig-sys links it through pkg-config
+      - libfreetype-dev
+      - cmake
       - nodejs
       - npm
     stage-packages:
@@ -97,6 +100,8 @@ parts:
       - libxcb1
       - libxcb-xkb1
       - libwayland-client0
+      - libfontconfig1
+      - libfreetype6
       - curl # update check and marketplace fetches shell out to curl
       - ca-certificates
     override-build: |
