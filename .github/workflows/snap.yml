@@ -38,3 +38,35 @@ jobs:
             ~/.local/state/snapcraft/log/
             ~/.cache/snapcraft/log/
           if-no-files-found: ignore
+
+  # Pull requests only build. Pushes to main (including the version bumps made
+  # by update-release.yml, which dispatches this workflow) publish to candidate.
+  publish:
+    needs: build
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: openmouse-desktop-snap
+
+      - name: Check for store credentials
+        id: creds
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          if [ -n "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
+            echo "available=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::SNAPCRAFT_STORE_CREDENTIALS is not set; skipping publish to candidate."
+            echo "available=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Publish to candidate
+        if: steps.creds.outputs.available == 'true'
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ github.workspace }}/openmouse-desktop_*.snap
+          release: candidate
