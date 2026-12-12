@@ -89,7 +89,7 @@ plugs:
 
 apps:
   openmouse-desktop:
-    command: bin/openmouse-gpui
+    command: bin/openmouse-launcher
     extensions: [gpu]
     common-id: app.openmouse.desktop
     desktop: meta/gui/openmouse-desktop.desktop
@@ -107,6 +107,10 @@ apps:
       - x11
 
 parts:
+  launcher:
+    plugin: dump
+    source: snap/local
+
   openmouse-desktop:
     plugin: rust
     source: https://github.com/OpenMouse-Project/Desktop.git

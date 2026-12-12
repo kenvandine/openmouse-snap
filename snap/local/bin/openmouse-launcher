@@ -1,0 +1,18 @@
+#!/bin/sh
+# A strictly confined snap gets its own XDG_RUNTIME_DIR
+# (/run/user/<uid>/snap.<name>), but the compositor's socket lives in
+# /run/user/<uid>. Link it in, as the desktop extensions' launchers do.
+host_runtime="/run/user/$(id -u)"
+display="${WAYLAND_DISPLAY:-wayland-0}"
+
+case "$display" in
+  /*) ;; # absolute path: nothing to link
+  *)
+    if [ -n "$XDG_RUNTIME_DIR" ] && [ -S "$host_runtime/$display" ] \
+       && [ ! -e "$XDG_RUNTIME_DIR/$display" ]; then
+      ln -sf "$host_runtime/$display" "$XDG_RUNTIME_DIR/$display" 2>/dev/null || true
+    fi
+    ;;
+esac
+
+exec "$SNAP/bin/openmouse-gpui" "$@"
