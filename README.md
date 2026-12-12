@@ -4,7 +4,7 @@ Strictly confined snap of [OpenMouse Desktop](https://github.com/OpenMouse-Proje
 (the native GPUI app; the `openmouse` repository is the browser control panel).
 
 - Base: `core26`, platform `amd64`
-- Built from the `v1.7.0` tag with the `rust` plugin; the `gpu` extension provides Mesa/Vulkan
+- Built from the `v1.8.0` tag with the `rust` plugin; the `gpu` extension provides Mesa/Vulkan
 - Status: **not yet built or tested** (written without a snapcraft/LXD environment)
 
 ```bash
