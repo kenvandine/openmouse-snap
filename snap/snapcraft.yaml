@@ -13,7 +13,7 @@ description: |
   This snap is strictly confined. Reaching the device nodes needs two
   interfaces to be connected once:
 
-    sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
+    sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-device
     sudo snap connect openmouse-desktop:hidraw-sysfs
 
   and, on most distributions, a udev rule that makes your mouse's
@@ -38,8 +38,8 @@ slots:
   # custom-device's udev-tagging does. The snap provides this slot itself and
   # connects its own plug to it; this needs a manual connect (or Store approval
   # for auto-connect):
-  #   sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
-  hidraw-access:
+  #   sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-device
+  hidraw-device:
     interface: custom-device
     custom-device: openmouse-hidraw
     devices:

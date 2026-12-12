@@ -10,7 +10,7 @@ Strictly confined snap of [OpenMouse Desktop](https://github.com/OpenMouse-Proje
 ```bash
 snapcraft pack
 sudo snap install --dangerous ./openmouse-desktop_*.snap
-sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
+sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-device
 sudo snap connect openmouse-desktop:hidraw-sysfs
 sudo snap connect openmouse-desktop:game-libraries   # optional: per-game profiles
 ```
