@@ -124,10 +124,33 @@ parts:
       - libfreetype6
       - curl # update check and marketplace fetches shell out to curl
       - ca-certificates
+    override-pull: |
+      craftctl default
+      # Apply the fork's device-support changes on top of the upstream tag.
+      # The fork branch is diffed from where it diverged from upstream, so it
+      # keeps applying after the upstream tag moves forward. package.json and
+      # the lockfile are left out: the fork only changes them to run
+      # patch-package, which this build replaces with the explicit patch step
+      # below.
+      cd "$CRAFT_PART_SRC"
+      git remote add fork https://github.com/kenvandine/OpenMouseDesktop.git
+      git fetch --quiet fork device-support
+      base=$(git merge-base HEAD fork/device-support)
+      git diff "$base" fork/device-support -- . ':(exclude)package.json' ':(exclude)package-lock.json' > /tmp/openmouse-fork.patch
+      echo "Fork patch: $(git rev-parse --short fork/device-support), $(grep -c '^diff --git' /tmp/openmouse-fork.patch) files"
+      git apply --index /tmp/openmouse-fork.patch
     override-build: |
       # gpui/build.rs bundles the protocol drivers with esbuild from the
       # repository root's node_modules.
       (cd "$CRAFT_PART_BUILD" && npm ci)
+
+      # Patches the fork carries for the @openmouse protocol packages
+      # (patch-package format, so they apply with -p1 from the repository root).
+      for p in "$CRAFT_PART_BUILD"/patches/*.patch; do
+        [ -e "$p" ] || continue
+        echo "Applying $(basename "$p")"
+        (cd "$CRAFT_PART_BUILD" && patch -p1 --forward --fuzz=0 < "$p")
+      done
 
       # A strictly confined snap may only bind abstract sockets named
       # "snap.<snap name>.*". Rename the single-instance socket to fit, so a

@@ -36,6 +36,15 @@ the upstream rule from the host (the in-app "Fix permissions" button can't work 
 curl -fsSL https://raw.githubusercontent.com/OpenMouse-Project/Desktop/main/install-linux.sh | bash -s -- --help
 ```
 
+## Fork patches
+
+The build applies the `device-support` branch of
+[kenvandine/OpenMouseDesktop](https://github.com/kenvandine/OpenMouseDesktop) on top of the upstream
+tag: the branch's diff since it diverged from upstream (without `package.json`/lockfile), then any
+`patches/*.patch` files for `@openmouse/*` after `npm ci`. Currently that adds Marathon M705 support
+(a Logitech mouse with a fixed sensor and no DPI feature). If upstream changes the code a patch
+touches, the build fails instead of shipping an unpatched app.
+
 ## Known differences from the upstream build
 
 - Single-instance socket renamed at build time to `snap.openmouse-desktop.*` (AppArmor requirement).
