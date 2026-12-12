@@ -10,17 +10,24 @@ Strictly confined snap of [OpenMouse Desktop](https://github.com/OpenMouse-Proje
 ```bash
 snapcraft pack
 sudo snap install --dangerous ./openmouse-desktop_*.snap
-sudo snap connect openmouse-desktop:hidraw-access
+sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
+sudo snap connect openmouse-desktop:hidraw-sysfs
 sudo snap connect openmouse-desktop:game-libraries   # optional: per-game profiles
 ```
 
 ## Device access
 
 `/dev/hidraw*` is not covered by `raw-usb`, and the `hidraw` interface only takes slots from
-gadget snaps. The snap declares a `system-files` plug (`hidraw-access`) for the device nodes and
-for the sysfs/udev data libudev reads. It is super-privileged, so it needs a manual connect (or
-store approval for auto-connect). `raw-usb` is left out on purpose, since it would add a device
-cgroup that hides hidraw nodes.
+gadget snaps. Because the snap uses `opengl`, snapd confines it with a device cgroup, so the
+nodes must be both allowed by AppArmor and tagged for the snap (without the tag, opening a node
+fails with "Operation not permitted" even when udev permissions are right). The snap therefore:
+
+- provides a `custom-device` slot for `/dev/hidraw*` and connects its own plug to it
+  (`hidraw-access`), and
+- reads what libudev needs through a `system-files` plug (`hidraw-sysfs`).
+
+Both are super-privileged, so they need a manual connect (or Store approval for auto-connect).
+`raw-usb` is left out on purpose.
 
 Node permissions are still decided by udev. If the app shows "Mouse access is blocked", install
 the upstream rule from the host (the in-app "Fix permissions" button can't work from a snap):

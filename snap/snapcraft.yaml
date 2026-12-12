@@ -10,10 +10,11 @@ description: |
   remapping, macros, onboard profiles, lighting and per-game profiles, for
   100+ devices from many brands.
 
-  This snap is strictly confined. Reaching the device nodes needs the
-  hidraw-access interface to be connected once:
+  This snap is strictly confined. Reaching the device nodes needs two
+  interfaces to be connected once:
 
-    sudo snap connect openmouse-desktop:hidraw-access
+    sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
+    sudo snap connect openmouse-desktop:hidraw-sysfs
 
   and, on most distributions, a udev rule that makes your mouse's
   /dev/hidraw* node accessible to your user. See the packaging README.
@@ -29,54 +30,36 @@ compression: lzo
 platforms:
   amd64:
 
-plugs:
+slots:
   # /dev/hidraw* is not reachable through raw-usb, and the hidraw interface
-  # only accepts slots from gadget snaps, which classic desktops lack. So the
-  # snap asks for the device nodes and the sysfs/udev data libudev reads to
-  # find them. Not auto-connected: `snap connect openmouse-desktop:hidraw-access`.
-  # raw-usb is deliberately NOT used: it enables a device cgroup that would
-  # hide hidraw nodes.
+  # only takes slots from gadget snaps, which classic desktops lack. The
+  # opengl plug makes snapd confine the snap with a device cgroup, so besides
+  # AppArmor access the hidraw nodes must be tagged for the snap, which is what
+  # custom-device's udev-tagging does. The snap provides this slot itself and
+  # connects its own plug to it; this needs a manual connect (or Store approval
+  # for auto-connect):
+  #   sudo snap connect openmouse-desktop:hidraw-access openmouse-desktop:hidraw-access
   hidraw-access:
+    interface: custom-device
+    custom-device: openmouse-hidraw
+    devices:
+      - /dev/hidraw*
+    udev-tagging:
+      - kernel: hidraw*
+        subsystem: hidraw
+
+plugs:
+  hidraw-access:
+    interface: custom-device
+    custom-device: openmouse-hidraw
+  # What libudev reads to find the hidraw nodes (snapd appends "{,/,/**}" to
+  # each path, so directories cover their contents; globs are rejected).
+  hidraw-sysfs:
     interface: system-files
-    # snapd adds "{,/,/**}" to every path itself, so directories cover their
-    # contents; glob characters are rejected, hence the explicit node list.
     read:
       - /sys/class/hidraw
       - /sys/devices
       - /run/udev/data
-    write:
-      - /dev/hidraw0
-      - /dev/hidraw1
-      - /dev/hidraw2
-      - /dev/hidraw3
-      - /dev/hidraw4
-      - /dev/hidraw5
-      - /dev/hidraw6
-      - /dev/hidraw7
-      - /dev/hidraw8
-      - /dev/hidraw9
-      - /dev/hidraw10
-      - /dev/hidraw11
-      - /dev/hidraw12
-      - /dev/hidraw13
-      - /dev/hidraw14
-      - /dev/hidraw15
-      - /dev/hidraw16
-      - /dev/hidraw17
-      - /dev/hidraw18
-      - /dev/hidraw19
-      - /dev/hidraw20
-      - /dev/hidraw21
-      - /dev/hidraw22
-      - /dev/hidraw23
-      - /dev/hidraw24
-      - /dev/hidraw25
-      - /dev/hidraw26
-      - /dev/hidraw27
-      - /dev/hidraw28
-      - /dev/hidraw29
-      - /dev/hidraw30
-      - /dev/hidraw31
   # Game and app detection reads the launchers' library lists.
   game-libraries:
     interface: personal-files
@@ -95,6 +78,7 @@ apps:
     desktop: meta/gui/openmouse-desktop.desktop
     plugs:
       - hidraw-access
+      - hidraw-sysfs
       - game-libraries
       - hardware-observe # udev/sysfs enumeration and hotplug
       - system-observe # running processes, for per-game profiles
