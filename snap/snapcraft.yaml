@@ -2,7 +2,7 @@ name: openmouse-desktop
 title: OpenMouse Desktop
 base: core26
 # Keep in step with the source-tag below (it must equal gpui/Cargo.toml).
-version: '1.9.1'
+version: '1.10.1'
 summary: Configure gaming mice and keyboards
 description: |
   OpenMouse Desktop is a native, open-source app for configuring gaming mice
@@ -99,7 +99,7 @@ parts:
     plugin: rust
     source: https://github.com/OpenMouse-Project/Desktop.git
     source-type: git
-    source-tag: v1.9.1
+    source-tag: v1.10.1
     source-subdir: gpui
     build-packages:
       - pkg-config
